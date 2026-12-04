@@ -19,6 +19,7 @@
       height: 100%;
       overflow: hidden;
       background-color: #f0f4f9;
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Arial, sans-serif;
     }
     iframe {
       border: none;
@@ -26,15 +27,152 @@
       height: 100%;
       display: block;
     }
+
+    /* Banner automatico di riserva per iPhone/Safari */
+    .safari-fallback {
+      position: fixed;
+      inset: 0;
+      background: #f0f4f9;
+      display: none;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 24px;
+      text-align: center;
+      z-index: 9999;
+    }
+    .safari-card {
+      background: #ffffff;
+      border-radius: 14px;
+      padding: 24px 20px;
+      max-width: 360px;
+      width: 100%;
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+      border: 1px solid #dadce0;
+    }
+    .safari-card img {
+      width: 72px;
+      height: 72px;
+      border-radius: 14px;
+      margin-bottom: 12px;
+    }
+    .safari-card h2 {
+      margin: 0 0 8px;
+      font-size: 18px;
+      color: #202124;
+    }
+    .safari-card p {
+      margin: 0 0 18px;
+      font-size: 14px;
+      line-height: 1.45;
+      color: #5f6368;
+    }
+    .btn-apri-diretto {
+      display: inline-block;
+      width: 100%;
+      box-sizing: border-box;
+      background: #1a73e8;
+      color: #ffffff;
+      text-decoration: none;
+      font-weight: 600;
+      font-size: 15px;
+      padding: 13px 16px;
+      border-radius: 8px;
+    }
+    .btn-mostra-comunque {
+      margin-top: 12px;
+      background: none;
+      border: none;
+      color: #5f6368;
+      font-size: 12px;
+      text-decoration: underline;
+      cursor: pointer;
+    }
+
+    /* Pulsante discreto fisso in basso a destra */
+    .pill-diretto {
+      position: fixed;
+      bottom: max(10px, env(safe-area-inset-bottom));
+      right: 10px;
+      background: rgba(32, 33, 36, 0.72);
+      color: #ffffff;
+      text-decoration: none;
+      font-size: 11px;
+      font-weight: 600;
+      padding: 6px 10px;
+      border-radius: 20px;
+      backdrop-filter: blur(4px);
+      -webkit-backdrop-filter: blur(4px);
+      z-index: 9000;
+      opacity: 0.75;
+      transition: opacity 0.2s;
+    }
+    .pill-diretto:hover, .pill-diretto:active {
+      opacity: 1;
+    }
   </style>
 </head>
 <body>
+
+  <!-- Schermata di riserva se Safari/iOS blocca i cookie dell'iframe -->
+  <div class="safari-fallback" id="safari-fallback">
+    <div class="safari-card">
+      <img src="icon-192.png" alt="Logo Mensa">
+      <h2>Rilevazione Mensa</h2>
+      <p>Su iPhone e iPad Safari potrebbe bloccare l'accesso Google dentro la cornice. Tocca il pulsante qui sotto per aprire la rilevazione direttamente.</p>
+      <a class="btn-apri-diretto" id="link-diretto-card" href="INCOLLA_QUI_IL_TUO_URL_EXEC" target="_top">
+        Apri Rilevazione Mensa ↗
+      </a>
+      <button class="btn-mostra-comunque" onclick="chiudiFallback()">
+        Prova a restare in questa schermata
+      </button>
+    </div>
+  </div>
+
+  <!-- Web App Google Apps Script -->
   <iframe 
+    id="mensa-frame"
     src="INCOLLA_QUI_IL_TUO_URL_EXEC" 
     allow="geolocation; microphone; camera">
   </iframe>
 
+  <!-- Pulsante discreto sempre accessibile in basso -->
+  <a class="pill-diretto" id="pill-diretto" href="INCOLLA_QUI_IL_TUO_URL_EXEC" target="_top" title="Apri la pagina direttamente se non vedi i dati">
+    Apri direttamente ↗
+  </a>
+
   <script>
+    const EXEC_URL = "INCOLLA_QUI_IL_TUO_URL_EXEC";
+
+    document.getElementById('mensa-frame').src = EXEC_URL;
+    document.getElementById('link-diretto-card').href = EXEC_URL;
+    document.getElementById('pill-diretto').href = EXEC_URL;
+
+    // Rileva iPhone / iPad / Safari
+    const ua = navigator.userAgent;
+    const isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+    const isSafari = /^((?!chrome|android).)*safari/i.test(ua);
+
+    let frameCaricato = false;
+    const frame = document.getElementById('mensa-frame');
+
+    frame.addEventListener('load', () => {
+      frameCaricato = true;
+    });
+
+    // Se su iOS/Safari dopo 3.5 secondi l'iframe non ha risposto o resta bloccato sul login, mostra il fallback
+    if (isIOS || isSafari) {
+      setTimeout(() => {
+        if (!frameCaricato) {
+          document.getElementById('safari-fallback').style.display = 'flex';
+        }
+      }, 3500);
+    }
+
+    function chiudiFallback() {
+      document.getElementById('safari-fallback').style.display = 'none';
+    }
+
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => {
         navigator.serviceWorker.register('./sw.js').catch(err => console.log('SW error:', err));
